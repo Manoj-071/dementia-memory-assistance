@@ -1,0 +1,58 @@
+class Patient {
+  final String id;
+  final String name;
+  final String? photoUrl;
+  final int? age;
+  final String language;
+  final String assignedAshaId;
+  final String? primaryCaregiverId;
+
+  /// Own-baseline scoring: every elder is her own control, never compared to population norms.
+  final int? baselineReactionTimeMs;
+  final int? baselineErrorRate;
+  final int? baselineHintDependence;
+
+  /// UI-only convenience fields for the roster/trend views — not part of the API contract.
+  final int missedSessionCount;
+  final String? trendFlag;
+
+  const Patient({
+    required this.id,
+    required this.name,
+    required this.language,
+    required this.assignedAshaId,
+    this.photoUrl,
+    this.age,
+    this.primaryCaregiverId,
+    this.baselineReactionTimeMs,
+    this.baselineErrorRate,
+    this.baselineHintDependence,
+    this.missedSessionCount = 0,
+    this.trendFlag,
+  });
+
+  factory Patient.fromJson(Map<String, dynamic> json) => Patient(
+        id: json['id'] as String,
+        name: json['name'] as String,
+        photoUrl: json['photo_url'] as String?,
+        age: json['age'] as int?,
+        language: json['language'] as String,
+        assignedAshaId: json['assigned_asha_id'] as String,
+        primaryCaregiverId: json['primary_caregiver_id'] as String?,
+        baselineReactionTimeMs: json['baseline_reaction_time_ms'] as int?,
+        baselineErrorRate: json['baseline_error_rate'] as int?,
+        baselineHintDependence: json['baseline_hint_dependence'] as int?,
+      );
+
+  Map<String, dynamic> toJson() => {
+        'name': name,
+        'photo_url': photoUrl,
+        'age': age,
+        'language': language,
+        'assigned_asha_id': assignedAshaId,
+        'primary_caregiver_id': primaryCaregiverId,
+        'baseline_reaction_time_ms': baselineReactionTimeMs,
+        'baseline_error_rate': baselineErrorRate,
+        'baseline_hint_dependence': baselineHintDependence,
+      };
+}
