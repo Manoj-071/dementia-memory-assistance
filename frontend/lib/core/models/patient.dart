@@ -55,4 +55,38 @@ class Patient {
         'baseline_error_rate': baselineErrorRate,
         'baseline_hint_dependence': baselineHintDependence,
       };
+
+  Patient copyWith({int? missedSessionCount, String? trendFlag}) => Patient(
+        id: id,
+        name: name,
+        language: language,
+        assignedAshaId: assignedAshaId,
+        photoUrl: photoUrl,
+        age: age,
+        primaryCaregiverId: primaryCaregiverId,
+        baselineReactionTimeMs: baselineReactionTimeMs,
+        baselineErrorRate: baselineErrorRate,
+        baselineHintDependence: baselineHintDependence,
+        missedSessionCount: missedSessionCount ?? this.missedSessionCount,
+        trendFlag: trendFlag,
+      );
+
+  /// Full round-trip including id and UI-only fields, for local on-device persistence.
+  /// Distinct from toJson()/fromJson(), which mirror the backend API contract.
+  Map<String, dynamic> toLocalJson() => {...toJson(), 'id': id, 'missed_session_count': missedSessionCount, 'trend_flag': trendFlag};
+
+  factory Patient.fromLocalJson(Map<String, dynamic> json) => Patient(
+        id: json['id'] as String,
+        name: json['name'] as String,
+        photoUrl: json['photo_url'] as String?,
+        age: json['age'] as int?,
+        language: json['language'] as String,
+        assignedAshaId: json['assigned_asha_id'] as String,
+        primaryCaregiverId: json['primary_caregiver_id'] as String?,
+        baselineReactionTimeMs: json['baseline_reaction_time_ms'] as int?,
+        baselineErrorRate: json['baseline_error_rate'] as int?,
+        baselineHintDependence: json['baseline_hint_dependence'] as int?,
+        missedSessionCount: json['missed_session_count'] as int? ?? 0,
+        trendFlag: json['trend_flag'] as String?,
+      );
 }

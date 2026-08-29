@@ -20,6 +20,30 @@ String responseMarkingToJson(ResponseMarking m) => switch (m) {
       ResponseMarking.noResponse => 'no_response',
     };
 
+/// SessionStatus.values.byName() would throw on the backend's snake_case
+/// "in_progress" (Dart's enum name is camelCase inProgress) — map explicitly.
+SessionStatus sessionStatusFromJson(String value) => switch (value) {
+      'scheduled' => SessionStatus.scheduled,
+      'in_progress' => SessionStatus.inProgress,
+      'completed' => SessionStatus.completed,
+      'missed' => SessionStatus.missed,
+      _ => throw ArgumentError('Unknown session status: $value'),
+    };
+
+String sessionStatusToJson(SessionStatus s) => switch (s) {
+      SessionStatus.scheduled => 'scheduled',
+      SessionStatus.inProgress => 'in_progress',
+      SessionStatus.completed => 'completed',
+      SessionStatus.missed => 'missed',
+    };
+
+ResponseMarking responseMarkingFromJson(String value) => switch (value) {
+      'independent' => ResponseMarking.independent,
+      'hint' => ResponseMarking.hint,
+      'no_response' => ResponseMarking.noResponse,
+      _ => throw ArgumentError('Unknown response marking: $value'),
+    };
+
 class CareSession {
   final String id;
   final SessionType type;
@@ -41,6 +65,16 @@ class CareSession {
 
   bool get isGroup => type == SessionType.group;
 
+  CareSession copyWith({SessionStatus? status}) => CareSession(
+        id: id,
+        type: type,
+        conductedBy: conductedBy,
+        ashaId: ashaId,
+        scheduledTime: scheduledTime,
+        status: status ?? this.status,
+        patientIds: patientIds,
+      );
+
   factory CareSession.fromJson(Map<String, dynamic> json) => CareSession(
         id: json['id'] as String,
         type: SessionType.values.byName(json['type'] as String),
@@ -49,9 +83,23 @@ class CareSession {
             : ConductedBy.independent,
         ashaId: json['asha_id'] as String?,
         scheduledTime: DateTime.parse(json['scheduled_time'] as String),
-        status: SessionStatus.values.byName(json['status'] as String),
+        status: sessionStatusFromJson(json['status'] as String),
         patientIds: List<String>.from(json['patient_ids'] as List),
       );
+
+  Map<String, dynamic> toLocalJson() => {
+        'id': id,
+        'type': sessionTypeToJson(type),
+        'conducted_by': conductedByToJson(conductedBy),
+        'asha_id': ashaId,
+        'scheduled_time': scheduledTime.toIso8601String(),
+        'status': sessionStatusToJson(status),
+        'patient_ids': patientIds,
+      };
+
+  /// No local-only fields yet, so this is just an alias — kept distinct from
+  /// fromJson() so callers name their intent, matching toLocalJson() above.
+  factory CareSession.fromLocalJson(Map<String, dynamic> json) => CareSession.fromJson(json);
 }
 
 class ResponseRecord {
@@ -79,4 +127,13 @@ class ResponseRecord {
         'game_module': gameModule,
         'timestamp': timestamp.toIso8601String(),
       };
+
+  factory ResponseRecord.fromJson(Map<String, dynamic> json) => ResponseRecord(
+        sessionId: json['session_id'] as String,
+        patientId: json['patient_id'] as String,
+        roundNumber: json['round_number'] as int,
+        marking: responseMarkingFromJson(json['marking'] as String),
+        gameModule: json['game_module'] as String,
+        timestamp: DateTime.parse(json['timestamp'] as String),
+      );
 }

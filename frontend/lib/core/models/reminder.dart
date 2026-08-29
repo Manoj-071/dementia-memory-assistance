@@ -66,4 +66,18 @@ class ReminderAck {
     required this.timestamp,
     required this.status,
   });
+
+  Map<String, dynamic> toJson() => {
+        'reminder_id': reminderId,
+        'patient_id': patientId,
+        'timestamp': timestamp.toIso8601String(),
+        'status': status.name,
+      };
+
+  factory ReminderAck.fromJson(Map<String, dynamic> json) => ReminderAck(
+        reminderId: json['reminder_id'] as String,
+        patientId: json['patient_id'] as String,
+        timestamp: DateTime.parse(json['timestamp'] as String),
+        status: AckStatus.values.byName(json['status'] as String),
+      );
 }

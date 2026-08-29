@@ -88,14 +88,15 @@ class _NewSessionScreenState extends State<NewSessionScreen> {
             style: ElevatedButton.styleFrom(backgroundColor: AppTheme.primary, foregroundColor: Colors.white),
             onPressed: _selectedPatientIds.isEmpty
                 ? null
-                : () {
+                : () async {
                     final now = DateTime.now();
-                    _repo.createSession(
+                    await _repo.createSession(
                       type: _type,
                       patientIds: _selectedPatientIds.toList(),
                       scheduledTime: DateTime(now.year, now.month, now.day, _time.hour, _time.minute),
                     );
-                    Navigator.of(context).pop();
+                    if (!context.mounted) return;
+                    Navigator.of(context).pop(true);
                   },
             child: const Text('Schedule session'),
           ),

@@ -19,20 +19,28 @@ class _RemindersScreenState extends State<RemindersScreen> {
       appBar: AppBar(title: const Text('Reminders')),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () async {
-          await Navigator.of(context).push(
+          final created = await Navigator.of(context).push<bool>(
             MaterialPageRoute(builder: (_) => const NewReminderScreen()),
           );
           setState(() {});
+          if (created == true && context.mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Reminder saved')));
+          }
         },
         icon: const Icon(Icons.add_rounded),
         label: const Text('New reminder'),
       ),
-      body: ListView.separated(
-        padding: const EdgeInsets.all(16),
-        itemCount: reminders.length,
-        separatorBuilder: (_, __) => const SizedBox(height: 12),
-        itemBuilder: (context, index) => ReminderCard(reminder: reminders[index]),
-      ),
+      body: reminders.isEmpty
+          ? const Center(child: Text('No reminders yet. Add one with the button below.'))
+          : ListView.separated(
+              padding: const EdgeInsets.all(16),
+              itemCount: reminders.length,
+              separatorBuilder: (_, __) => const SizedBox(height: 12),
+              itemBuilder: (context, index) => ReminderCard(
+                reminder: reminders[index],
+                onChanged: () => setState(() {}),
+              ),
+            ),
     );
   }
 }

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:smriti/core/models/session.dart';
 import 'package:smriti/core/theme.dart';
 import 'package:smriti/modules/asha/data/asha_repository.dart';
+import 'package:smriti/modules/asha/screens/session_summary_screen.dart';
 
 /// In-session facilitation view: large tap targets, minimal steps per patient per round.
 /// This is used live during a session on a shared tablet, not filled out afterward.
@@ -32,7 +33,16 @@ class _SessionDetailScreenState extends State<SessionDetailScreen> {
     final allMarked = patients.every((p) => _currentRoundMarks[p.id] != null);
 
     return Scaffold(
-      appBar: AppBar(title: Text('Round $_round · ${session.isGroup ? "Group" : "Solo"}')),
+      appBar: AppBar(
+        title: Text('Round $_round · ${session.isGroup ? "Group" : "Solo"}'),
+        actions: [
+          TextButton.icon(
+            onPressed: _round > 1 ? () => _endSession(session.id) : null,
+            icon: const Icon(Icons.check_circle_outline_rounded),
+            label: const Text('End session'),
+          ),
+        ],
+      ),
       body: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
@@ -78,9 +88,9 @@ class _SessionDetailScreenState extends State<SessionDetailScreen> {
             ElevatedButton(
               style: ElevatedButton.styleFrom(backgroundColor: AppTheme.primary, foregroundColor: Colors.white),
               onPressed: allMarked
-                  ? () {
+                  ? () async {
                       for (final patient in patients) {
-                        _repo.recordResponse(
+                        await _repo.recordResponse(
                           ResponseRecord(
                             sessionId: session.id,
                             patientId: patient.id,
@@ -91,6 +101,7 @@ class _SessionDetailScreenState extends State<SessionDetailScreen> {
                           ),
                         );
                       }
+                      if (!mounted) return;
                       setState(() {
                         _round += 1;
                         _currentRoundMarks.clear();
@@ -102,6 +113,14 @@ class _SessionDetailScreenState extends State<SessionDetailScreen> {
           ],
         ),
       ),
+    );
+  }
+
+  Future<void> _endSession(String sessionId) async {
+    await _repo.completeSession(sessionId);
+    if (!mounted) return;
+    await Navigator.of(context).pushReplacement(
+      MaterialPageRoute(builder: (_) => SessionSummaryScreen(sessionId: sessionId)),
     );
   }
 

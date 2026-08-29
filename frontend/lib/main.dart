@@ -1,9 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:smriti/core/theme.dart';
 import 'package:smriti/modules/asha/asha_home.dart';
+import 'package:smriti/modules/asha/data/asha_repository.dart';
 import 'package:smriti/modules/caregiver/caregiver_home.dart';
+import 'package:smriti/modules/caregiver/data/caregiver_repository.dart';
 
-void main() {
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  // Load persisted state before the first frame so screens can read repositories
+  // synchronously — see LocalStore for why this is shared_preferences today.
+  await Future.wait([AshaRepository.instance.load(), CaregiverRepository.instance.load()]);
   runApp(const SmritiApp());
 }
 

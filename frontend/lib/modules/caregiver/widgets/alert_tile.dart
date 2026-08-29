@@ -5,19 +5,22 @@ import 'package:smriti/modules/caregiver/data/caregiver_repository.dart';
 
 class AlertTile extends StatelessWidget {
   final AlertItem alert;
+  final VoidCallback onReviewed;
 
-  const AlertTile({super.key, required this.alert});
+  const AlertTile({super.key, required this.alert, required this.onReviewed});
 
   @override
   Widget build(BuildContext context) {
+    final color = alert.reviewed ? Colors.black45 : AppTheme.danger;
+
     return Card(
-      color: AppTheme.danger.withValues(alpha: 0.06),
+      color: alert.reviewed ? null : AppTheme.danger.withValues(alpha: 0.06),
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Icon(Icons.flag_rounded, color: AppTheme.danger),
+            Icon(alert.reviewed ? Icons.flag_outlined : Icons.flag_rounded, color: color),
             const SizedBox(width: 12),
             Expanded(
               child: Column(
@@ -25,7 +28,7 @@ class AlertTile extends StatelessWidget {
                 children: [
                   Text(alert.patientName, style: const TextStyle(fontWeight: FontWeight.w700)),
                   const SizedBox(height: 4),
-                  Text(alert.message),
+                  Text(alert.message, style: TextStyle(color: alert.reviewed ? Colors.black54 : null)),
                   const SizedBox(height: 6),
                   Text(
                     DateFormat.yMMMd().add_jm().format(alert.timestamp),
@@ -34,6 +37,13 @@ class AlertTile extends StatelessWidget {
                 ],
               ),
             ),
+            if (!alert.reviewed)
+              TextButton(onPressed: onReviewed, child: const Text('Mark reviewed'))
+            else
+              const Padding(
+                padding: EdgeInsets.only(top: 4),
+                child: Icon(Icons.check_circle_rounded, color: AppTheme.primary, size: 20),
+              ),
           ],
         ),
       ),

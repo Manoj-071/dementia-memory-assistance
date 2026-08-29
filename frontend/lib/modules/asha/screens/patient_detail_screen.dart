@@ -11,7 +11,7 @@ class PatientDetailScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final repo = AshaRepository.instance;
     final patient = repo.patientById(patientId);
-    final responses = repo.responsesForSession(patientId);
+    final responses = repo.responsesForPatient(patientId);
 
     return Scaffold(
       appBar: AppBar(title: Text(patient.name)),

@@ -1,3 +1,4 @@
+import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/material.dart';
 import 'package:record/record.dart';
 import 'package:smriti/core/models/reminder.dart';
@@ -19,14 +20,18 @@ class _NewReminderScreenState extends State<NewReminderScreen> {
   ReminderType _type = ReminderType.medicine;
 
   final _recorder = AudioRecorder();
+  final _player = AudioPlayer();
   bool _isRecording = false;
-  String? _recordedClipPath;
+  bool _isPlaying = false;
+  bool _saving = false;
+  String? _selectedClipUrl;
 
   @override
   void dispose() {
     _labelController.dispose();
     _scheduleController.dispose();
     _recorder.dispose();
+    _player.dispose();
     super.dispose();
   }
 
@@ -35,19 +40,60 @@ class _NewReminderScreenState extends State<NewReminderScreen> {
       final path = await _recorder.stop();
       setState(() {
         _isRecording = false;
-        _recordedClipPath = path;
+        _selectedClipUrl = path;
       });
       return;
     }
 
     if (await _recorder.hasPermission()) {
-      await _recorder.start(const RecordConfig(), path: 'reminder_voice_clip.m4a');
+      await _recorder.start(const RecordConfig(), path: 'reminder_voice_clip_${DateTime.now().millisecondsSinceEpoch}.m4a');
       setState(() => _isRecording = true);
+    } else if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Microphone permission is needed to record a voice clip')),
+      );
     }
+  }
+
+  Future<void> _togglePreview() async {
+    if (_selectedClipUrl == null) return;
+    if (_isPlaying) {
+      await _player.stop();
+      if (mounted) setState(() => _isPlaying = false);
+      return;
+    }
+    setState(() => _isPlaying = true);
+    try {
+      await _player.play(UrlSource(_selectedClipUrl!));
+      _player.onPlayerComplete.first.then((_) {
+        if (mounted) setState(() => _isPlaying = false);
+      });
+    } catch (_) {
+      if (mounted) setState(() => _isPlaying = false);
+    }
+  }
+
+  Future<void> _save() async {
+    setState(() => _saving = true);
+    await CaregiverRepository.instance.addReminder(
+      Reminder(
+        id: 'r-${DateTime.now().millisecondsSinceEpoch}',
+        patientId: 'p1',
+        createdBy: 'caregiver-demo-1',
+        type: _type,
+        schedule: _scheduleController.text.trim(),
+        textLabel: _labelController.text.trim(),
+        voiceClipUrl: _selectedClipUrl,
+      ),
+    );
+    if (!mounted) return;
+    Navigator.of(context).pop(true);
   }
 
   @override
   Widget build(BuildContext context) {
+    final previousClips = CaregiverRepository.instance.voiceClips;
+
     return Scaffold(
       appBar: AppBar(title: const Text('New reminder')),
       body: ListView(
@@ -68,6 +114,7 @@ class _NewReminderScreenState extends State<NewReminderScreen> {
           const SizedBox(height: 20),
           TextField(
             controller: _labelController,
+            onChanged: (_) => setState(() {}),
             decoration: const InputDecoration(labelText: 'What (e.g. "Take blood pressure tablet")'),
           ),
           const SizedBox(height: 16),
@@ -101,14 +148,36 @@ class _NewReminderScreenState extends State<NewReminderScreen> {
                         icon: Icon(_isRecording ? Icons.stop_rounded : Icons.mic_rounded),
                         label: Text(_isRecording ? 'Stop recording' : 'Record voice clip'),
                       ),
-                      if (_recordedClipPath != null) ...[
-                        const SizedBox(width: 12),
+                      if (_selectedClipUrl != null) ...[
+                        const SizedBox(width: 8),
+                        IconButton(
+                          tooltip: _isPlaying ? 'Stop' : 'Preview',
+                          onPressed: _togglePreview,
+                          icon: Icon(_isPlaying ? Icons.stop_circle_rounded : Icons.play_circle_fill_rounded),
+                          color: AppTheme.primary,
+                        ),
                         const Icon(Icons.check_circle_rounded, color: AppTheme.primary),
-                        const SizedBox(width: 4),
-                        const Text('Clip recorded'),
                       ],
                     ],
                   ),
+                  if (previousClips.isNotEmpty) ...[
+                    const SizedBox(height: 16),
+                    const Text('Or reuse a clip you already recorded', style: TextStyle(fontSize: 13)),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: previousClips.asMap().entries.map((entry) {
+                        final selected = _selectedClipUrl == entry.value;
+                        return ChoiceChip(
+                          avatar: const Icon(Icons.record_voice_over_rounded, size: 16),
+                          label: Text('Clip ${entry.key + 1}'),
+                          selected: selected,
+                          onSelected: (_) => setState(() => _selectedClipUrl = selected ? null : entry.value),
+                        );
+                      }).toList(),
+                    ),
+                  ],
                 ],
               ),
             ),
@@ -116,23 +185,14 @@ class _NewReminderScreenState extends State<NewReminderScreen> {
           const SizedBox(height: 24),
           ElevatedButton(
             style: ElevatedButton.styleFrom(backgroundColor: AppTheme.primary, foregroundColor: Colors.white),
-            onPressed: _labelController.text.trim().isEmpty
-                ? null
-                : () {
-                    CaregiverRepository.instance.addReminder(
-                      Reminder(
-                        id: 'r-${DateTime.now().millisecondsSinceEpoch}',
-                        patientId: 'p1',
-                        createdBy: 'caregiver-demo-1',
-                        type: _type,
-                        schedule: _scheduleController.text.trim(),
-                        textLabel: _labelController.text.trim(),
-                        voiceClipUrl: _recordedClipPath,
-                      ),
-                    );
-                    Navigator.of(context).pop();
-                  },
-            child: const Text('Save reminder'),
+            onPressed: _labelController.text.trim().isEmpty || _saving ? null : _save,
+            child: _saving
+                ? const SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                  )
+                : const Text('Save reminder'),
           ),
         ],
       ),

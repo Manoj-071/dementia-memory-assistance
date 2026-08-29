@@ -14,8 +14,8 @@ class PatientModulePlaceholder extends StatelessWidget {
         child: Padding(
           padding: EdgeInsets.all(24),
           child: Text(
-            "This module is being built separately (photo-tile login + cognitive games).\n"
-            "This screen is a placeholder so the ASHA/Caregiver flows have somewhere to link to.",
+            'This module is being built separately (photo-tile login + cognitive games).\n'
+            'This screen is a placeholder so the ASHA/Caregiver flows have somewhere to link to.',
             textAlign: TextAlign.center,
           ),
         ),

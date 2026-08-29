@@ -29,6 +29,9 @@ class SessionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isCompleted = session.status == SessionStatus.completed;
+    final isInProgress = session.status == SessionStatus.inProgress;
+
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -36,8 +39,14 @@ class SessionCard extends StatelessWidget {
           children: [
             CircleAvatar(
               radius: 26,
-              backgroundColor: AppTheme.primary.withValues(alpha: 0.12),
-              child: Icon(_typeIcon, color: AppTheme.primary, size: 28),
+              backgroundColor: (isCompleted ? AppTheme.primary : AppTheme.primary).withValues(
+                alpha: isCompleted ? 0.08 : 0.12,
+              ),
+              child: Icon(
+                isCompleted ? Icons.check_rounded : _typeIcon,
+                color: isCompleted ? AppTheme.primary.withValues(alpha: 0.6) : AppTheme.primary,
+                size: 28,
+              ),
             ),
             const SizedBox(width: 16),
             Expanded(
@@ -53,7 +62,21 @@ class SessionCard extends StatelessWidget {
                 ],
               ),
             ),
-            ElevatedButton(onPressed: onStart, child: const Text('Start')),
+            if (isCompleted)
+              const Chip(
+                label: Text('Completed'),
+                avatar: Icon(Icons.check_circle_rounded, size: 18, color: AppTheme.primary),
+                backgroundColor: Colors.transparent,
+                side: BorderSide(color: AppTheme.primary),
+              )
+            else
+              ElevatedButton(
+                style: isInProgress
+                    ? ElevatedButton.styleFrom(backgroundColor: AppTheme.accent, foregroundColor: Colors.white)
+                    : null,
+                onPressed: onStart,
+                child: Text(isInProgress ? 'Resume' : 'Start'),
+              ),
           ],
         ),
       ),

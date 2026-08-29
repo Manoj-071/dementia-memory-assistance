@@ -25,10 +25,13 @@ class _TodaySessionsScreenState extends State<TodaySessionsScreen> {
       appBar: AppBar(title: const Text("Today's Sessions")),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () async {
-          await Navigator.of(context).push(
+          final created = await Navigator.of(context).push<bool>(
             MaterialPageRoute(builder: (_) => const NewSessionScreen()),
           );
           setState(() {});
+          if (created == true && context.mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Session scheduled')));
+          }
         },
         icon: const Icon(Icons.add_rounded),
         label: const Text('New session'),
@@ -45,6 +48,10 @@ class _TodaySessionsScreenState extends State<TodaySessionsScreen> {
                   session: session,
                   patientCount: session.patientIds.length,
                   onStart: () async {
+                    if (session.status == SessionStatus.scheduled) {
+                      await _repo.startSession(session.id);
+                    }
+                    if (!context.mounted) return;
                     await Navigator.of(context).push(
                       MaterialPageRoute(builder: (_) => SessionDetailScreen(sessionId: session.id)),
                     );

@@ -20,7 +20,11 @@ docs/       Spec docs: problem context, novelty/positioning, tech stack, ASHA + 
 
 ## Status
 
-Scaffolded on `feature/asha-caregiver`: backend is a working FastAPI skeleton (verified
-running locally against Python 3.14); ASHA and Caregiver Flutter modules are built out
-per their specs against an in-memory mock repository, not yet wired to the backend or to
-real on-device SQLite. See `frontend/README.md` and `backend/README.md` for what's left.
+On `feature/asha-caregiver`: backend is a working FastAPI skeleton (verified running
+locally against Python 3.14). ASHA and Caregiver Flutter modules are built out per their
+specs and verified running end-to-end on web (Flutter 3.27.1) — full session
+lifecycle (schedule → run → mark responses → complete → summary), reminders with voice
+record/playback and live adherence tracking, and actionable alerts, all persisting
+across a restart via `LocalStore` (shared_preferences today, standing in for the
+on-device sqflite store called for in the tech-stack doc). Not yet wired to the backend.
+See `frontend/README.md` and `backend/README.md` for exactly what's left.
