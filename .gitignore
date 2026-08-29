@@ -17,10 +17,10 @@ frontend/ios/
 frontend/linux/
 frontend/macos/
 frontend/windows/
-frontend/web/
 
 # Editors / OS
 .vscode/
 .idea/
+*.iml
 .DS_Store
 Thumbs.db

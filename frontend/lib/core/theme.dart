@@ -18,7 +18,7 @@ class AppTheme {
     );
 
     return base.copyWith(
-      textTheme: base.textTheme.apply(fontSizeFactor: 1.05),
+      textTheme: _scaled(base.textTheme, 1.05),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
           minimumSize: const Size(64, 56),
@@ -30,6 +30,34 @@ class AppTheme {
         elevation: 1,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       ),
+    );
+  }
+
+  /// TextTheme.apply(fontSizeFactor: ...) asserts if any base style has a null
+  /// fontSize, which some Material 3 default styles do on this Flutter version.
+  /// Scale explicitly instead, defaulting missing sizes to 14 before scaling.
+  static TextTheme _scaled(TextTheme base, double factor) {
+    TextStyle? scale(TextStyle? style) {
+      if (style == null) return null;
+      return style.copyWith(fontSize: (style.fontSize ?? 14.0) * factor);
+    }
+
+    return base.copyWith(
+      displayLarge: scale(base.displayLarge),
+      displayMedium: scale(base.displayMedium),
+      displaySmall: scale(base.displaySmall),
+      headlineLarge: scale(base.headlineLarge),
+      headlineMedium: scale(base.headlineMedium),
+      headlineSmall: scale(base.headlineSmall),
+      titleLarge: scale(base.titleLarge),
+      titleMedium: scale(base.titleMedium),
+      titleSmall: scale(base.titleSmall),
+      bodyLarge: scale(base.bodyLarge),
+      bodyMedium: scale(base.bodyMedium),
+      bodySmall: scale(base.bodySmall),
+      labelLarge: scale(base.labelLarge),
+      labelMedium: scale(base.labelMedium),
+      labelSmall: scale(base.labelSmall),
     );
   }
 }
