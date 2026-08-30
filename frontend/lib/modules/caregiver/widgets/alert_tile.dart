@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:smriti/core/models/alert.dart';
 import 'package:smriti/core/theme.dart';
-import 'package:smriti/modules/caregiver/data/caregiver_repository.dart';
 
 class AlertTile extends StatelessWidget {
   final AlertItem alert;
@@ -29,6 +29,15 @@ class AlertTile extends StatelessWidget {
                   Text(alert.patientName, style: const TextStyle(fontWeight: FontWeight.w700)),
                   const SizedBox(height: 4),
                   Text(alert.message, style: TextStyle(color: alert.reviewed ? Colors.black54 : null)),
+                  const SizedBox(height: 8),
+                  Text(
+                    'A change from her own usual pattern, routed to her ASHA. Not a diagnosis.',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontStyle: FontStyle.italic,
+                      color: Colors.black.withValues(alpha: 0.55),
+                    ),
+                  ),
                   const SizedBox(height: 6),
                   Text(
                     DateFormat.yMMMd().add_jm().format(alert.timestamp),

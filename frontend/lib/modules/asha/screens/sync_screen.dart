@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:smriti/core/repository_listener.dart';
 import 'package:smriti/core/theme.dart';
 import 'package:smriti/modules/asha/data/asha_repository.dart';
 import 'package:smriti/modules/asha/widgets/sync_status_badge.dart';
@@ -12,9 +13,16 @@ class SyncScreen extends StatefulWidget {
   State<SyncScreen> createState() => _SyncScreenState();
 }
 
-class _SyncScreenState extends State<SyncScreen> {
+class _SyncScreenState extends State<SyncScreen> with RepositoryListener {
   final _repo = AshaRepository.instance;
   bool _syncing = false;
+
+  @override
+  void initState() {
+    super.initState();
+    // Anything logged on the other panels lands in this outbox.
+    listenTo([_repo.onChange]);
+  }
 
   @override
   Widget build(BuildContext context) {

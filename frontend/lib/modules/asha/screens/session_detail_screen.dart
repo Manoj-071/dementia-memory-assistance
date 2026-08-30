@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:smriti/core/models/patient.dart';
 import 'package:smriti/core/models/session.dart';
 import 'package:smriti/core/theme.dart';
 import 'package:smriti/modules/asha/data/asha_repository.dart';
@@ -20,6 +21,11 @@ class _SessionDetailScreenState extends State<SessionDetailScreen> {
   int _round = 1;
   static const _gameModule = 'memory_matching';
 
+  /// Writing a round is asynchronous. Without this guard a second tap — easy on a shared
+  /// tablet being passed around — starts a second write while the first is still going,
+  /// and the round counter and marks end up disagreeing with what was actually saved.
+  bool _submitting = false;
+
   final Map<String, ResponseMarking?> _currentRoundMarks = {};
 
   @override
@@ -37,7 +43,7 @@ class _SessionDetailScreenState extends State<SessionDetailScreen> {
         title: Text('Round $_round · ${session.isGroup ? "Group" : "Solo"}'),
         actions: [
           TextButton.icon(
-            onPressed: _round > 1 ? () => _endSession(session.id) : null,
+            onPressed: _round > 1 && !_submitting ? () => _endSession(session.id) : null,
             icon: const Icon(Icons.check_circle_outline_rounded),
             label: const Text('End session'),
           ),
@@ -87,28 +93,14 @@ class _SessionDetailScreenState extends State<SessionDetailScreen> {
             const SizedBox(height: 12),
             ElevatedButton(
               style: ElevatedButton.styleFrom(backgroundColor: AppTheme.primary, foregroundColor: Colors.white),
-              onPressed: allMarked
-                  ? () async {
-                      for (final patient in patients) {
-                        await _repo.recordResponse(
-                          ResponseRecord(
-                            sessionId: session.id,
-                            patientId: patient.id,
-                            roundNumber: _round,
-                            marking: _currentRoundMarks[patient.id]!,
-                            gameModule: _gameModule,
-                            timestamp: DateTime.now(),
-                          ),
-                        );
-                      }
-                      if (!mounted) return;
-                      setState(() {
-                        _round += 1;
-                        _currentRoundMarks.clear();
-                      });
-                    }
-                  : null,
-              child: Text(allMarked ? 'Next round' : 'Mark every patient to continue'),
+              onPressed: allMarked && !_submitting ? () => _submitRound(session, patients) : null,
+              child: _submitting
+                  ? const SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                    )
+                  : Text(allMarked ? 'Next round' : 'Mark every patient to continue'),
             ),
           ],
         ),
@@ -116,7 +108,34 @@ class _SessionDetailScreenState extends State<SessionDetailScreen> {
     );
   }
 
+  Future<void> _submitRound(CareSession session, List<Patient> patients) async {
+    if (_submitting) return;
+    setState(() => _submitting = true);
+
+    for (final patient in patients) {
+      await _repo.recordResponse(
+        ResponseRecord(
+          sessionId: session.id,
+          patientId: patient.id,
+          roundNumber: _round,
+          marking: _currentRoundMarks[patient.id]!,
+          gameModule: _gameModule,
+          timestamp: DateTime.now(),
+        ),
+      );
+    }
+
+    if (!mounted) return;
+    setState(() {
+      _round += 1;
+      _currentRoundMarks.clear();
+      _submitting = false;
+    });
+  }
+
   Future<void> _endSession(String sessionId) async {
+    if (_submitting) return;
+    setState(() => _submitting = true);
     await _repo.completeSession(sessionId);
     if (!mounted) return;
     await Navigator.of(context).pushReplacement(
@@ -129,7 +148,9 @@ class _SessionDetailScreenState extends State<SessionDetailScreen> {
     return ChoiceChip(
       label: Text(label),
       selected: selected,
-      onSelected: (_) => setState(() => _currentRoundMarks[patientId] = value),
+      // Marks are frozen while the round is being written, so what gets saved is what
+      // was on screen when the ASHA committed it.
+      onSelected: _submitting ? null : (_) => setState(() => _currentRoundMarks[patientId] = value),
       selectedColor: AppTheme.primary.withValues(alpha: 0.2),
       labelStyle: TextStyle(fontWeight: selected ? FontWeight.w700 : FontWeight.normal),
     );

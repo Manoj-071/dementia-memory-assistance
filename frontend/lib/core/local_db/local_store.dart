@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Stands in for the real on-device SQLite store (`sqflite`, already a
@@ -34,4 +35,8 @@ class LocalStore {
     final prefs = await _prefsInstance;
     return prefs.containsKey(key);
   }
+
+  /// Drops the cached SharedPreferences handle so a test can swap in fresh mock values.
+  @visibleForTesting
+  void resetForTest() => _prefs = null;
 }

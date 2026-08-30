@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:smriti/core/repository_listener.dart';
 import 'package:smriti/modules/caregiver/data/caregiver_repository.dart';
 import 'package:smriti/modules/caregiver/screens/new_reminder_screen.dart';
 import 'package:smriti/modules/caregiver/widgets/reminder_card.dart';
@@ -10,7 +11,13 @@ class RemindersScreen extends StatefulWidget {
   State<RemindersScreen> createState() => _RemindersScreenState();
 }
 
-class _RemindersScreenState extends State<RemindersScreen> {
+class _RemindersScreenState extends State<RemindersScreen> with RepositoryListener {
+  @override
+  void initState() {
+    super.initState();
+    listenTo([CaregiverRepository.instance.onChange]);
+  }
+
   @override
   Widget build(BuildContext context) {
     final reminders = CaregiverRepository.instance.reminders;
@@ -18,6 +25,9 @@ class _RemindersScreenState extends State<RemindersScreen> {
     return Scaffold(
       appBar: AppBar(title: const Text('Reminders')),
       floatingActionButton: FloatingActionButton.extended(
+        // This screen is both a tab in CaregiverHome and a pushed route from the
+        // dashboard, so it can be mounted twice — keep its tag explicit.
+        heroTag: 'fab-new-reminder',
         onPressed: () async {
           final created = await Navigator.of(context).push<bool>(
             MaterialPageRoute(builder: (_) => const NewReminderScreen()),

@@ -7,12 +7,14 @@ class SessionCard extends StatelessWidget {
   final CareSession session;
   final int patientCount;
   final VoidCallback onStart;
+  final VoidCallback onMarkMissed;
 
   const SessionCard({
     super.key,
     required this.session,
     required this.patientCount,
     required this.onStart,
+    required this.onMarkMissed,
   });
 
   String get _typeLabel => switch (session.type) {
@@ -30,7 +32,11 @@ class SessionCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isCompleted = session.status == SessionStatus.completed;
+    final isMissed = session.status == SessionStatus.missed;
     final isInProgress = session.status == SessionStatus.inProgress;
+    final isClosed = isCompleted || isMissed;
+
+    final accent = isMissed ? AppTheme.danger : AppTheme.primary;
 
     return Card(
       child: Padding(
@@ -39,12 +45,14 @@ class SessionCard extends StatelessWidget {
           children: [
             CircleAvatar(
               radius: 26,
-              backgroundColor: (isCompleted ? AppTheme.primary : AppTheme.primary).withValues(
-                alpha: isCompleted ? 0.08 : 0.12,
-              ),
+              backgroundColor: accent.withValues(alpha: isClosed ? 0.08 : 0.12),
               child: Icon(
-                isCompleted ? Icons.check_rounded : _typeIcon,
-                color: isCompleted ? AppTheme.primary.withValues(alpha: 0.6) : AppTheme.primary,
+                isCompleted
+                    ? Icons.check_rounded
+                    : isMissed
+                        ? Icons.event_busy_rounded
+                        : _typeIcon,
+                color: isClosed ? accent.withValues(alpha: 0.7) : accent,
                 size: 28,
               ),
             ),
@@ -63,13 +71,10 @@ class SessionCard extends StatelessWidget {
               ),
             ),
             if (isCompleted)
-              const Chip(
-                label: Text('Completed'),
-                avatar: Icon(Icons.check_circle_rounded, size: 18, color: AppTheme.primary),
-                backgroundColor: Colors.transparent,
-                side: BorderSide(color: AppTheme.primary),
-              )
-            else
+              const _StatusChip(label: 'Completed', icon: Icons.check_circle_rounded, color: AppTheme.primary)
+            else if (isMissed)
+              const _StatusChip(label: 'Missed', icon: Icons.event_busy_rounded, color: AppTheme.danger)
+            else ...[
               ElevatedButton(
                 style: isInProgress
                     ? ElevatedButton.styleFrom(backgroundColor: AppTheme.accent, foregroundColor: Colors.white)
@@ -77,9 +82,43 @@ class SessionCard extends StatelessWidget {
                 onPressed: onStart,
                 child: Text(isInProgress ? 'Resume' : 'Start'),
               ),
+              PopupMenuButton<String>(
+                tooltip: 'More',
+                onSelected: (_) => onMarkMissed(),
+                itemBuilder: (context) => const [
+                  PopupMenuItem(
+                    value: 'missed',
+                    child: ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: Icon(Icons.event_busy_rounded),
+                      title: Text("Didn't attend"),
+                    ),
+                  ),
+                ],
+              ),
+            ],
           ],
         ),
       ),
+    );
+  }
+}
+
+class _StatusChip extends StatelessWidget {
+  final String label;
+  final IconData icon;
+  final Color color;
+
+  const _StatusChip({required this.label, required this.icon, required this.color});
+
+  @override
+  Widget build(BuildContext context) {
+    return Chip(
+      label: Text(label),
+      avatar: Icon(icon, size: 18, color: color),
+      backgroundColor: Colors.transparent,
+      side: BorderSide(color: color),
+      labelStyle: TextStyle(color: color, fontWeight: FontWeight.w600),
     );
   }
 }

@@ -101,13 +101,25 @@ class _ReminderCardState extends State<ReminderCard> {
               ],
             ),
             const SizedBox(height: 12),
-            AdherenceMeter(rate: adherence.rate),
-            if (adherence.rate < 0.6) ...[
-              const SizedBox(height: 8),
-              const Text(
-                'Adherence is falling for this reminder — worth a check-in call.',
-                style: TextStyle(color: AppTheme.danger, fontWeight: FontWeight.w600, fontSize: 13),
+            if (!adherence.hasData)
+              Text(
+                'No responses logged yet.',
+                style: TextStyle(fontSize: 13, color: Colors.black.withValues(alpha: 0.55)),
+              )
+            else ...[
+              AdherenceMeter(rate: adherence.rate),
+              const SizedBox(height: 6),
+              Text(
+                '${adherence.acknowledged} acknowledged · ${adherence.missed} missed',
+                style: TextStyle(fontSize: 12, color: Colors.black.withValues(alpha: 0.55)),
               ),
+              if (adherence.rate < 0.6) ...[
+                const SizedBox(height: 8),
+                const Text(
+                  'Adherence is falling for this reminder — worth a check-in call.',
+                  style: TextStyle(color: AppTheme.danger, fontWeight: FontWeight.w600, fontSize: 13),
+                ),
+              ],
             ],
             const SizedBox(height: 12),
             Tooltip(

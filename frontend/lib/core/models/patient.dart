@@ -56,17 +56,30 @@ class Patient {
         'baseline_hint_dependence': baselineHintDependence,
       };
 
-  Patient copyWith({int? missedSessionCount, String? trendFlag}) => Patient(
+  bool get hasBaseline => baselineReactionTimeMs != null;
+
+  /// [trendFlag] is intentionally clear-on-omit: recomputing a patient's trend has to be
+  /// able to *remove* a flag that no longer holds, which a `?? this.trendFlag` fallback
+  /// would make impossible. Every other field keeps its value when omitted.
+  Patient copyWith({
+    int? missedSessionCount,
+    String? trendFlag,
+    int? baselineReactionTimeMs,
+    int? baselineErrorRate,
+    int? baselineHintDependence,
+    String? primaryCaregiverId,
+  }) =>
+      Patient(
         id: id,
         name: name,
         language: language,
         assignedAshaId: assignedAshaId,
         photoUrl: photoUrl,
         age: age,
-        primaryCaregiverId: primaryCaregiverId,
-        baselineReactionTimeMs: baselineReactionTimeMs,
-        baselineErrorRate: baselineErrorRate,
-        baselineHintDependence: baselineHintDependence,
+        primaryCaregiverId: primaryCaregiverId ?? this.primaryCaregiverId,
+        baselineReactionTimeMs: baselineReactionTimeMs ?? this.baselineReactionTimeMs,
+        baselineErrorRate: baselineErrorRate ?? this.baselineErrorRate,
+        baselineHintDependence: baselineHintDependence ?? this.baselineHintDependence,
         missedSessionCount: missedSessionCount ?? this.missedSessionCount,
         trendFlag: trendFlag,
       );
